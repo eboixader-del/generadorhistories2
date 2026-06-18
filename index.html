@@ -1,0 +1,604 @@
+<!DOCTYPE html>
+<html lang="ca">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Generador d'Elements per a Històries</title>
+<style>
+  :root {
+    --purple-50: #EEEDFE; --purple-200: #AFA9EC; --purple-600: #534AB7; --purple-800: #3C3489;
+    --teal-50: #E1F5EE; --teal-200: #5DCAA5; --teal-600: #0F6E56; --teal-800: #085041;
+    --coral-50: #FAECE7; --coral-200: #F0997B; --coral-600: #993C1D; --coral-800: #712B13;
+    --amber-50: #FAEEDA; --amber-200: #EF9F27; --amber-600: #854F0B; --amber-800: #633806;
+    --pink-50: #FBEAF0; --pink-200: #ED93B1; --pink-600: #993556; --pink-800: #72243E;
+    --gray-100: #D3D1C7; --gray-400: #888780; --gray-600: #5F5E5A;
+  }
+
+  * { box-sizing: border-box; margin: 0; padding: 0; }
+
+  body {
+    font-family: 'Segoe UI', system-ui, sans-serif;
+    background: #f5f4f0;
+    min-height: 100vh;
+    display: flex;
+    flex-direction: column;
+    align-items: center;
+    padding: 2rem 1rem 3rem;
+  }
+
+  header {
+    text-align: center;
+    margin-bottom: 2.5rem;
+  }
+
+  header h1 {
+    font-size: 1.9rem;
+    font-weight: 600;
+    color: #2C2C2A;
+    letter-spacing: -0.02em;
+    margin-bottom: 0.4rem;
+  }
+
+  header p {
+    font-size: 0.95rem;
+    color: var(--gray-400);
+  }
+
+  .cards-grid {
+    display: grid;
+    grid-template-columns: repeat(2, 1fr);
+    gap: 1rem;
+    width: 100%;
+    max-width: 680px;
+    margin-bottom: 1.5rem;
+  }
+
+  .card {
+    background: #fff;
+    border: 0.5px solid #dddbd3;
+    border-radius: 16px;
+    padding: 1.25rem 1.25rem 1rem;
+    min-height: 130px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.5rem;
+    transition: transform 0.15s ease, border-color 0.15s ease;
+    position: relative;
+    overflow: hidden;
+  }
+
+  .card:hover { transform: translateY(-2px); border-color: #c5c3bb; }
+
+  .card-icon {
+    font-size: 1.5rem;
+    line-height: 1;
+  }
+
+  .card-label {
+    font-size: 0.75rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    opacity: 0.5;
+  }
+
+  .card-value {
+    font-size: 1.05rem;
+    font-weight: 500;
+    line-height: 1.35;
+    color: #2C2C2A;
+    flex: 1;
+    display: flex;
+    align-items: flex-end;
+    min-height: 2.5rem;
+  }
+
+  .card-value.empty {
+    color: #c5c3bb;
+    font-style: italic;
+    font-weight: 400;
+    font-size: 0.9rem;
+  }
+
+  .card.espai { border-top: 3px solid var(--purple-600); }
+  .card.espai .card-label { color: var(--purple-600); opacity: 1; }
+  .card.temps { border-top: 3px solid var(--teal-600); }
+  .card.temps .card-label { color: var(--teal-600); opacity: 1; }
+  .card.accio { border-top: 3px solid var(--coral-600); }
+  .card.accio .card-label { color: var(--coral-600); opacity: 1; }
+  .card.personatge { border-top: 3px solid var(--amber-600); }
+  .card.personatge .card-label { color: var(--amber-600); opacity: 1; }
+
+  @keyframes pop-in {
+    0% { opacity: 0; transform: scale(0.92) translateY(6px); }
+    100% { opacity: 1; transform: scale(1) translateY(0); }
+  }
+
+  .card-value.animate {
+    animation: pop-in 0.3s cubic-bezier(0.34, 1.56, 0.64, 1) forwards;
+  }
+
+  .narrative-box {
+    width: 100%;
+    max-width: 680px;
+    background: #fff;
+    border: 0.5px solid #dddbd3;
+    border-radius: 16px;
+    padding: 1.25rem;
+    min-height: 70px;
+    margin-bottom: 1.5rem;
+    font-size: 1rem;
+    line-height: 1.6;
+    color: #2C2C2A;
+    display: none;
+  }
+
+  .narrative-box.visible { display: block; }
+
+  .narrative-box .narrative-label {
+    font-size: 0.72rem;
+    font-weight: 600;
+    text-transform: uppercase;
+    letter-spacing: 0.07em;
+    color: var(--gray-400);
+    margin-bottom: 0.5rem;
+  }
+
+  .narrative-text { line-height: 1.65; }
+
+  .narrative-text strong { font-weight: 600; color: var(--purple-800); }
+
+  .controls {
+    width: 100%;
+    max-width: 680px;
+    display: flex;
+    flex-direction: column;
+    gap: 0.75rem;
+  }
+
+  .btn-generate {
+    width: 100%;
+    padding: 0.85rem 1.5rem;
+    background: #2C2C2A;
+    color: #fff;
+    border: none;
+    border-radius: 12px;
+    font-size: 1rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.6rem;
+    transition: background 0.15s, transform 0.1s;
+    letter-spacing: -0.01em;
+  }
+
+  .btn-generate:hover { background: #444441; }
+  .btn-generate:active { transform: scale(0.98); }
+
+  .btn-generate svg {
+    width: 18px; height: 18px;
+    stroke: currentColor; fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .recording-section {
+    background: #fff;
+    border: 0.5px solid #dddbd3;
+    border-radius: 16px;
+    padding: 1rem 1.25rem;
+  }
+
+  .recording-header {
+    display: flex;
+    align-items: center;
+    justify-content: space-between;
+    margin-bottom: 0.75rem;
+  }
+
+  .recording-title {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: #444441;
+    display: flex;
+    align-items: center;
+    gap: 0.5rem;
+  }
+
+  .rec-dot {
+    width: 8px; height: 8px;
+    border-radius: 50%;
+    background: var(--gray-100);
+    transition: background 0.3s;
+  }
+
+  .rec-dot.active {
+    background: #E24B4A;
+    animation: pulse 1s ease-in-out infinite;
+  }
+
+  @keyframes pulse {
+    0%, 100% { opacity: 1; }
+    50% { opacity: 0.3; }
+  }
+
+  .timer {
+    font-size: 0.85rem;
+    font-weight: 500;
+    color: var(--gray-400);
+    font-variant-numeric: tabular-nums;
+    letter-spacing: 0.03em;
+  }
+
+  .recording-btns {
+    display: flex;
+    gap: 0.6rem;
+  }
+
+  .btn-rec {
+    flex: 1;
+    padding: 0.65rem 0.8rem;
+    border: 0.5px solid #dddbd3;
+    border-radius: 10px;
+    background: #fff;
+    font-size: 0.82rem;
+    font-weight: 500;
+    cursor: pointer;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 0.4rem;
+    transition: background 0.12s, border-color 0.12s, transform 0.1s;
+    color: #444441;
+  }
+
+  .btn-rec:hover { background: #f5f4f0; border-color: #c5c3bb; }
+  .btn-rec:active { transform: scale(0.97); }
+  .btn-rec:disabled { opacity: 0.35; cursor: not-allowed; transform: none; }
+
+  .btn-rec svg {
+    width: 15px; height: 15px;
+    stroke: currentColor; fill: none;
+    stroke-width: 2; stroke-linecap: round; stroke-linejoin: round;
+  }
+
+  .btn-rec.danger { border-color: #F7C1C1; color: #A32D2D; }
+  .btn-rec.danger:hover { background: #FCEBEB; }
+
+  .waveform {
+    height: 36px;
+    margin-top: 0.75rem;
+    display: flex;
+    align-items: center;
+    justify-content: center;
+    gap: 2px;
+    display: none;
+  }
+
+  .waveform.visible { display: flex; }
+
+  .wave-bar {
+    width: 3px;
+    border-radius: 2px;
+    background: var(--gray-100);
+    transition: height 0.1s ease;
+  }
+
+  .waveform.recording .wave-bar {
+    background: #E24B4A;
+    animation: wave 0.8s ease-in-out infinite;
+  }
+
+  @keyframes wave {
+    0%, 100% { transform: scaleY(0.4); }
+    50% { transform: scaleY(1); }
+  }
+
+  .waveform.recording .wave-bar:nth-child(2) { animation-delay: 0.1s; }
+  .waveform.recording .wave-bar:nth-child(3) { animation-delay: 0.2s; }
+  .waveform.recording .wave-bar:nth-child(4) { animation-delay: 0.3s; }
+  .waveform.recording .wave-bar:nth-child(5) { animation-delay: 0.15s; }
+  .waveform.recording .wave-bar:nth-child(6) { animation-delay: 0.25s; }
+  .waveform.recording .wave-bar:nth-child(7) { animation-delay: 0.05s; }
+  .waveform.recording .wave-bar:nth-child(8) { animation-delay: 0.35s; }
+  .waveform.recording .wave-bar:nth-child(9) { animation-delay: 0.1s; }
+  .waveform.recording .wave-bar:nth-child(10) { animation-delay: 0.2s; }
+
+  .status-msg {
+    font-size: 0.78rem;
+    color: var(--gray-400);
+    text-align: center;
+    margin-top: 0.5rem;
+  }
+
+  audio { width: 100%; margin-top: 0.6rem; display: none; border-radius: 8px; }
+  audio.visible { display: block; }
+
+  footer {
+    margin-top: 2rem;
+    font-size: 0.78rem;
+    color: #c5c3bb;
+    text-align: center;
+  }
+</style>
+</head>
+<body>
+
+<header>
+  <h1>Generador d'Històries</h1>
+  <p>Genera elements aleatoris i narra la teva pròpia aventura</p>
+</header>
+
+<div class="cards-grid">
+  <div class="card espai">
+    <div class="card-icon">🏙️</div>
+    <div class="card-label">Espai</div>
+    <div class="card-value empty" id="val-espai">Prem "Genera"</div>
+  </div>
+  <div class="card temps">
+    <div class="card-icon">☀️</div>
+    <div class="card-label">Temps</div>
+    <div class="card-value empty" id="val-temps">Prem "Genera"</div>
+  </div>
+  <div class="card accio">
+    <div class="card-icon">🎵</div>
+    <div class="card-label">Acció</div>
+    <div class="card-value empty" id="val-accio">Prem "Genera"</div>
+  </div>
+  <div class="card personatge">
+    <div class="card-icon">🥷</div>
+    <div class="card-label">Personatge</div>
+    <div class="card-value empty" id="val-personatge">Prem "Genera"</div>
+  </div>
+</div>
+
+<div class="narrative-box" id="narrative-box">
+  <div class="narrative-label">La teva història</div>
+  <div class="narrative-text" id="narrative-text"></div>
+</div>
+
+<div class="controls">
+  <button class="btn-generate" id="btn-generate">
+    <svg viewBox="0 0 24 24"><path d="M12 3v3m0 12v3M3 12h3m12 0h3M5.636 5.636l2.122 2.122m8.484 8.484 2.122 2.122M5.636 18.364l2.122-2.122m8.484-8.484 2.122-2.122"/></svg>
+    Genera Elements
+  </button>
+
+  <div class="recording-section">
+    <div class="recording-header">
+      <div class="recording-title">
+        <div class="rec-dot" id="rec-dot"></div>
+        Enregistrament de veu
+      </div>
+      <div class="timer" id="timer">0:00</div>
+    </div>
+
+    <div class="recording-btns">
+      <button class="btn-rec" id="btn-record">
+        <svg viewBox="0 0 24 24"><path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg>
+        Grava
+      </button>
+      <button class="btn-rec" id="btn-play" disabled>
+        <svg viewBox="0 0 24 24"><polygon points="5 3 19 12 5 21 5 3"/></svg>
+        Reprodueix
+      </button>
+      <button class="btn-rec danger" id="btn-reset" disabled>
+        <svg viewBox="0 0 24 24"><polyline points="1 4 1 10 7 10"/><path d="M3.51 15a9 9 0 1 0 .49-3.41"/></svg>
+        Reinicia
+      </button>
+    </div>
+
+    <div class="waveform" id="waveform">
+      <div class="wave-bar" style="height:12px"></div>
+      <div class="wave-bar" style="height:20px"></div>
+      <div class="wave-bar" style="height:28px"></div>
+      <div class="wave-bar" style="height:18px"></div>
+      <div class="wave-bar" style="height:32px"></div>
+      <div class="wave-bar" style="height:24px"></div>
+      <div class="wave-bar" style="height:16px"></div>
+      <div class="wave-bar" style="height:28px"></div>
+      <div class="wave-bar" style="height:20px"></div>
+      <div class="wave-bar" style="height:14px"></div>
+    </div>
+
+    <div class="status-msg" id="status-msg">Grava la teva narració de la història</div>
+    <audio id="audio-player"></audio>
+  </div>
+</div>
+
+<footer>Generador d'Històries · Premi Genera per crear nous elements</footer>
+
+<script>
+const espais = [
+  "un bosc encantant ple de llums màgiques",
+  "un castell medieval envoltat de boira",
+  "una illa deserta amb tresors ocults",
+  "una ciutat futurista sota el mar",
+  "un mercat àrab ple d'olors i colors",
+  "un laboratori secret al cim d'una muntanya",
+  "una estació espacial a la vora d'un forat negre",
+  "un poble fantasma a l'oest salvatgement",
+  "un jardí secret a l'interior d'una catedral",
+  "una cova de cristalls brillants",
+  "una biblioteca infinita plena de llibres antics",
+  "un tren exprés que viatja entre dimensions",
+  "una aldea flotant entre els núvols",
+  "les profunditats d'un oceà inexplorat",
+  "un laberint de carrers d'una megaciutat",
+];
+
+const temps = [
+  "en un hivern etern on mai no neva",
+  "durant l'eclipsi solar més llarg de la història",
+  "la nit que les estrelles van desaparèixer",
+  "en temps dels pirates i corsaris",
+  "tres segles en el futur",
+  "durant la primera aurora boreal de l'estiu",
+  "el dia que el temps es va aturar",
+  "en l'era dels dinosaures intel·ligents",
+  "la última nit de l'any 3000",
+  "durant una tempesta que durava un mes",
+  "l'endemà de la gran descoberta",
+  "en l'edat d'or de la màgia",
+  "just quan el sol sortia per l'oest",
+  "en el primer dia del món nou",
+  "durant el festival de les llànternes eternes",
+];
+
+const accions = [
+  "busca un tresor que pertany a una llegenda perduda",
+  "intenta salvar un amic capturat per forces obscures",
+  "descobreix un secret que podria canviar la història",
+  "fuig d'una persecució a través de terrenys impossibles",
+  "aprèn un poder antic d'un mestre misteriós",
+  "construeix una aliança entre enemies eternes",
+  "decifra un missatge xifrat que condueix a la veritat",
+  "salva una criatura màgica en perill d'extinció",
+  "troba el camí de tornada cap a casa",
+  "negocia un tractat de pau entre dos regnes",
+  "investiga una sèrie de desaparicions misterioses",
+  "competeix en un torneig on la vida és la aposta",
+  "restaura un artefacte poderós trencat",
+  "viatge al passat per canviar el futur",
+  "ensenya als habitants d'un món nou com sobreviure",
+];
+
+const personatges = [
+  "un heroi valent que amaga una por secreta",
+  "una bruixa sàvia que ha perdut la memòria",
+  "un robot que ha après a somiar",
+  "un detectiu misteriós sense nom ni passat",
+  "una princesa que refusa ser rescatada",
+  "un pirata de cor noble i mans tremoloses",
+  "un científic que parla amb els animals",
+  "un fantasma que busca qui l'oblida",
+  "un noi que pot veure el futur de tothom menys el seu",
+  "una guerrera del vent que mai no dorm",
+  "un músic la melodia del qual té poders",
+  "un alquimista que converteix mentides en or",
+  "una exploradora que ha cartografiat el cel sencer",
+  "un cuiner màgic que cura malalties amb menjar",
+  "un bibliotecari que guarda tots els secrets del món",
+];
+
+function pick(arr) { return arr[Math.floor(Math.random() * arr.length)]; }
+
+function animateValue(el, text) {
+  el.classList.remove('empty', 'animate');
+  void el.offsetWidth;
+  el.textContent = text;
+  el.classList.add('animate');
+}
+
+let currentElements = null;
+
+document.getElementById('btn-generate').addEventListener('click', () => {
+  const espai = pick(espais);
+  const temps_ = pick(temps);
+  const accio = pick(accions);
+  const personatge = pick(personatges);
+  currentElements = { espai, temps: temps_, accio, personatge };
+
+  animateValue(document.getElementById('val-espai'), espai.charAt(0).toUpperCase() + espai.slice(1));
+  animateValue(document.getElementById('val-temps'), temps_.charAt(0).toUpperCase() + temps_.slice(1));
+  animateValue(document.getElementById('val-accio'), accio.charAt(0).toUpperCase() + accio.slice(1));
+  animateValue(document.getElementById('val-personatge'), personatge.charAt(0).toUpperCase() + personatge.slice(1));
+
+  const narrative = document.getElementById('narrative-text');
+  narrative.innerHTML = `<strong>${personatge.charAt(0).toUpperCase() + personatge.slice(1)}</strong> es troba a <strong>${espai}</strong>. ${temps_.charAt(0).toUpperCase() + temps_.slice(1)}, ${accio}. Una aventura única t'espera...`;
+
+  const box = document.getElementById('narrative-box');
+  box.classList.add('visible');
+});
+
+// Recording logic
+let mediaRecorder = null;
+let audioChunks = [];
+let isRecording = false;
+let timerInterval = null;
+let seconds = 0;
+
+const btnRecord = document.getElementById('btn-record');
+const btnPlay = document.getElementById('btn-play');
+const btnReset = document.getElementById('btn-reset');
+const recDot = document.getElementById('rec-dot');
+const timerEl = document.getElementById('timer');
+const waveform = document.getElementById('waveform');
+const statusMsg = document.getElementById('status-msg');
+const audioPlayer = document.getElementById('audio-player');
+
+function formatTime(s) {
+  return `${Math.floor(s / 60)}:${String(s % 60).padStart(2, '0')}`;
+}
+
+function startTimer() {
+  seconds = 0;
+  timerEl.textContent = formatTime(0);
+  timerInterval = setInterval(() => {
+    seconds++;
+    timerEl.textContent = formatTime(seconds);
+  }, 1000);
+}
+
+function stopTimer() {
+  clearInterval(timerInterval);
+}
+
+btnRecord.addEventListener('click', async () => {
+  if (!isRecording) {
+    try {
+      const stream = await navigator.mediaDevices.getUserMedia({ audio: true });
+      mediaRecorder = new MediaRecorder(stream);
+      audioChunks = [];
+      mediaRecorder.ondataavailable = e => audioChunks.push(e.data);
+      mediaRecorder.onstop = () => {
+        const blob = new Blob(audioChunks, { type: 'audio/webm' });
+        audioPlayer.src = URL.createObjectURL(blob);
+        audioPlayer.classList.add('visible');
+        btnPlay.disabled = false;
+        btnReset.disabled = false;
+        statusMsg.textContent = 'Gravació llesta · Prem Reprodueix per escoltar-la';
+        stream.getTracks().forEach(t => t.stop());
+      };
+      mediaRecorder.start();
+      isRecording = true;
+      recDot.classList.add('active');
+      waveform.classList.add('visible', 'recording');
+      btnRecord.innerHTML = `<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><rect x="6" y="6" width="12" height="12" rx="2"/></svg> Atura`;
+      btnPlay.disabled = true;
+      btnReset.disabled = true;
+      statusMsg.textContent = 'Gravant... Narra la teva història';
+      startTimer();
+    } catch {
+      statusMsg.textContent = 'No s\'ha pogut accedir al micròfon';
+    }
+  } else {
+    mediaRecorder.stop();
+    isRecording = false;
+    recDot.classList.remove('active');
+    waveform.classList.remove('recording');
+    waveform.classList.remove('visible');
+    btnRecord.innerHTML = `<svg viewBox="0 0 24 24" style="width:15px;height:15px;stroke:currentColor;fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round"><path d="M12 2a3 3 0 0 1 3 3v7a3 3 0 0 1-6 0V5a3 3 0 0 1 3-3z"/><path d="M19 10v2a7 7 0 0 1-14 0v-2M12 19v3M8 22h8"/></svg> Grava`;
+    stopTimer();
+  }
+});
+
+btnPlay.addEventListener('click', () => {
+  audioPlayer.play();
+  statusMsg.textContent = 'Reproduint la gravació...';
+  audioPlayer.onended = () => { statusMsg.textContent = 'Gravació finalitzada'; };
+});
+
+btnReset.addEventListener('click', () => {
+  audioPlayer.src = '';
+  audioPlayer.classList.remove('visible');
+  audioChunks = [];
+  btnPlay.disabled = true;
+  btnReset.disabled = true;
+  seconds = 0;
+  timerEl.textContent = '0:00';
+  statusMsg.textContent = 'Grava la teva narració de la història';
+});
+</script>
+</body>
+</html>
